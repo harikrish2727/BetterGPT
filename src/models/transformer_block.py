@@ -3,9 +3,6 @@ import torch.nn as nn
 from src.models.swiglu_feed_forward import SwiGLU_FFN
 from src.models.attention import MHAttention
 from src.models.layer_normalization import RMSNorm
-from src.utils.logger import get_logger
-
-logger = get_logger(__name__)
 
 
 class TransformerBlock(nn.Module):
@@ -46,8 +43,6 @@ class TransformerBlock(nn.Module):
         Returns:
             Output tensor of shape (B, T, emb_dim).
         """
-        logger.debug(f"Input shape: {x.shape}")
         x = x + self.attention(self.pre_attn_norm(x), sin, cos, attention_mask)
         x = x + self.ffn(self.pre_ffn_norm(x))
-        logger.debug(f"Output shape: {x.shape}")
         return x
