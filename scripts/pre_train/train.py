@@ -1,16 +1,12 @@
 import os
 import sys
 import torch
-from torch.utils.data import DataLoader
 from torch.optim.lr_scheduler import LambdaLR
 
 
 from src.models.modeling_bettergpt import BetterGPTForCausalLM
 from src.pretraining.pretrainer import training
-from src.data_preparation.pretrainer_dataloader import (stable_train_loader,
-                                                        stable_val_loader,
-                                                        logic_train_loader,
-                                                        logic_val_loader)
+from src.data_preparation.pretrainer_dataloader import build_dataloaders
 from configs.configuration_bettergpt import BetterGPTConfig
 from configs.training import TrainingConfig
 from src.utils.logger import get_logger
@@ -90,8 +86,7 @@ if __name__ == "__main__":
 
     lr_scheduler = LambdaLR(optimizer, lr_lambda=wsd_lr_lambda)
 
-    stable_loaders = (stable_train_loader,stable_val_loader)
-    logic_loaders = (logic_train_loader,logic_val_loader)
+    stable_loaders, logic_loaders = build_dataloaders()
 
 
     # 6. Execution

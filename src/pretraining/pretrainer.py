@@ -8,11 +8,6 @@ from tqdm import tqdm
 from configs.training import TrainingConfig
 from src.pretraining.evaluator import evaluate
 from src.utils.logger import get_logger
-from src.data_preparation.pretrainer_dataloader import (stable_train_loader,
-                                                        stable_val_loader,
-                                                        logic_train_loader,
-                                                        logic_val_loader
-                                                        )
 
 logger = get_logger(__name__)
 

@@ -13,65 +13,59 @@ PIN_MEMORY = torch.cuda.is_available()
 TRAIN_NUM_WORKERS = 6 if torch.cuda.is_available() else 0
 VALID_NUM_WORKERS = 2 if torch.cuda.is_available() else 0
 
-STABLE_TRAIN_DIR = DATA_DIR/"stable/train"
-STABLE_VAL_DIR = DATA_DIR/"stable/valid"
+STABLE_TRAIN_DIR = DATA_DIR / "stable/train"
+STABLE_VAL_DIR = DATA_DIR / "stable/valid"
 
-ANNEAL_TRAIN_DIR = DATA_DIR/"logic/train"
-ANNEAL_VAL_DIR = DATA_DIR/"logic/valid"
+ANNEAL_TRAIN_DIR = DATA_DIR / "logic/train"
+ANNEAL_VAL_DIR = DATA_DIR / "logic/valid"
 
-#CONFIGURATION
-
-
-SEQ_LENGTH = TrainingConfig.seq_length
-BATCH_SIZE = TrainingConfig.batch_size
+TRAIN_SEED = 1558
 
 
-#stable phase
-
-stable_train_dataset = PreTrainingDataset(STABLE_TRAIN_DIR, SEQ_LENGTH, infinite=True, seed=1558)
-stable_valid_dataset = PreTrainingDataset(STABLE_VAL_DIR, SEQ_LENGTH, infinite=False,shuffle_buffer=256)
-
-#valid_phase
-
-annealing_train_dataset = PreTrainingDataset(ANNEAL_TRAIN_DIR, SEQ_LENGTH, infinite=True, seed=1558)
-annealing_val_dataset = PreTrainingDataset(ANNEAL_VAL_DIR, SEQ_LENGTH, infinite=False,shuffle_buffer=256)
-
-
-#DATALOADERS
+def _loader(dataset, num_workers, batch_size):
+    return DataLoader(
+        dataset,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=PIN_MEMORY,
+        persistent_workers=PIN_MEMORY and num_workers > 0,
+        drop_last=True,
+    )
 
 
-stable_train_loader = DataLoader(
-                                    stable_train_dataset,
-                                    batch_size=BATCH_SIZE,
-                                    num_workers=TRAIN_NUM_WORKERS,
-                                    pin_memory=PIN_MEMORY,
-                                    persistent_workers=PIN_MEMORY,
-                                    drop_last=True
-                                )
-stable_val_loader   = DataLoader(
-                                    stable_valid_dataset,
-                                    batch_size=BATCH_SIZE,
-                                    num_workers=VALID_NUM_WORKERS,
-                                    pin_memory=PIN_MEMORY,
-                                    persistent_workers=PIN_MEMORY,
-                                    drop_last=True
-                                )
+def build_dataloaders(
+    seq_length=TrainingConfig.seq_length,
+    batch_size=TrainingConfig.batch_size,
+    train_seed=TRAIN_SEED,
+):
+    """Build the stable-phase and logic-phase (train, val) DataLoaders.
 
-logic_train_loader  = DataLoader(
-                                    annealing_train_dataset,
-                                    batch_size=BATCH_SIZE,
-                                    num_workers=TRAIN_NUM_WORKERS,
-                                    pin_memory=PIN_MEMORY,
-                                    persistent_workers=PIN_MEMORY,
-                                    drop_last=True
-                                )
+    Built on demand rather than at import time, so importing this module does
+    not touch the filesystem or spawn worker processes, and so a resumed run
+    can pass a different train_seed to avoid replaying already-seen data.
 
-logic_val_loader    = DataLoader(
-                                    annealing_val_dataset,
-                                    batch_size=BATCH_SIZE,
-                                    num_workers=VALID_NUM_WORKERS,
-                                    pin_memory=PIN_MEMORY,
-                                    persistent_workers=PIN_MEMORY,
-                                    drop_last=True
-                                )
+    Returns:
+        (stable_loaders, logic_loaders), each a (train_loader, val_loader) tuple.
+    """
+    stable_train = PreTrainingDataset(
+        STABLE_TRAIN_DIR, seq_length, infinite=True, seed=train_seed
+    )
+    stable_val = PreTrainingDataset(
+        STABLE_VAL_DIR, seq_length, infinite=False, shuffle_buffer=256
+    )
+    logic_train = PreTrainingDataset(
+        ANNEAL_TRAIN_DIR, seq_length, infinite=True, seed=train_seed
+    )
+    logic_val = PreTrainingDataset(
+        ANNEAL_VAL_DIR, seq_length, infinite=False, shuffle_buffer=256
+    )
 
+    stable_loaders = (
+        _loader(stable_train, TRAIN_NUM_WORKERS, batch_size),
+        _loader(stable_val, VALID_NUM_WORKERS, batch_size),
+    )
+    logic_loaders = (
+        _loader(logic_train, TRAIN_NUM_WORKERS, batch_size),
+        _loader(logic_val, VALID_NUM_WORKERS, batch_size),
+    )
+    return stable_loaders, logic_loaders
