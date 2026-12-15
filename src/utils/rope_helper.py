@@ -48,10 +48,15 @@ def apply_rotary_pos_emb(
             f"got cos={cos.shape}, sin={sin.shape}"
         )
 
-    cos = cos.to(device=q.device, dtype=q.dtype)
-    sin = sin.to(device=q.device, dtype=q.dtype)
+    # Rotate in float32: bf16 has ~8 mantissa bits, which is too coarse for
+    # the rotation angles at large positions. Cast back afterwards.
+    cos = cos.to(device=q.device, dtype=torch.float32)
+    sin = sin.to(device=q.device, dtype=torch.float32)
 
-    q_rotated = (q * cos) + (rotate_half(q) * sin)
-    k_rotated = (k * cos) + (rotate_half(k) * sin)
+    q_float = q.float()
+    k_float = k.float()
 
-    return q_rotated, k_rotated
+    q_rotated = (q_float * cos) + (rotate_half(q_float) * sin)
+    k_rotated = (k_float * cos) + (rotate_half(k_float) * sin)
+
+    return q_rotated.to(q.dtype), k_rotated.to(k.dtype)
