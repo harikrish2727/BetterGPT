@@ -24,6 +24,7 @@ class TrainingConfig:
     eps: float = 1e-8
     eval_every:int = 1000
     save_every:int = 5000
+    log_every:int = 50
     device: str = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint_dir: str = checkpoint_dir
 

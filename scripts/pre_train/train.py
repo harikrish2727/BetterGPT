@@ -24,7 +24,9 @@ if __name__ == "__main__":
     # 1. Model Initialization
     model_config = BetterGPTConfig()
     model = BetterGPTForCausalLM(model_config)
-    model = torch.compile(model)
+    # Move to the target device before building the (fused) optimizer so its
+    # state is created alongside the parameters.
+    model = model.to(TrainingConfig.device)
     total_params = sum(p.numel() for p in model.parameters())
     logger.info("Model initialized | parameters=%dM", total_params // 1_000_000)
 
@@ -88,6 +90,8 @@ if __name__ == "__main__":
 
     stable_loaders, logic_loaders = build_dataloaders()
 
+    model = torch.compile(model)
+
 
     # 6. Execution
     try:
@@ -104,7 +108,8 @@ if __name__ == "__main__":
             save_path=path,
             resume_checkpoint=os.path.join(path,"checkpoint_latest.pt"),  # Set this to a path string if resuming else None
             eval_every=TrainingConfig.eval_every,
-            save_every=TrainingConfig.save_every
+            save_every=TrainingConfig.save_every,
+            log_every=TrainingConfig.log_every,
         )
     except Exception as e:
         logger.exception("Training failed with an unhandled exception: %s", e)
