@@ -1,6 +1,6 @@
 import torch
 
-from models.modeling_bettergpt import BetterGPTForCausalLM
+from src.models.modeling_bettergpt import BetterGPTForCausalLM
 from configs.configuration_bettergpt import BetterGPTConfig as ModelConfig
 from src.utils.logger import get_logger
 

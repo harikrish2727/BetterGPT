@@ -3,7 +3,7 @@ from jinja2 import TemplateError
 
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
-from models.modeling_bettergpt import BetterGPTForCausalLM
+from src.models.modeling_bettergpt import BetterGPTForCausalLM
 from src.utils.paths import FINETUNE_OUT_DIR
 from configs.configuration_bettergpt import BetterGPTConfig
 from src.utils.logger import get_logger

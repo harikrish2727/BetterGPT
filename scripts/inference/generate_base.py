@@ -8,7 +8,7 @@ from transformers import PreTrainedTokenizerFast
 
 from configs.configuration_bettergpt import BetterGPTConfig as ModelConfig
 from configs.training import TrainingConfig
-from models.modeling_bettergpt import BetterGPTForCausalLM
+from src.models.modeling_bettergpt import BetterGPTForCausalLM
 from src.utils.logger import get_logger
 from src.utils.paths import CHECKPOINT_DIR, TOKENIZER_DIR
 

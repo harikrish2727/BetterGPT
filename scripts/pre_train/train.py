@@ -5,7 +5,7 @@ from torch.utils.data import DataLoader
 from torch.optim.lr_scheduler import LambdaLR
 
 
-from models.modeling_bettergpt import BetterGPTForCausalLM
+from src.models.modeling_bettergpt import BetterGPTForCausalLM
 from src.pretraining.pretrainer import training
 from src.data_preparation.pretrainer_dataloader import (stable_train_loader,
                                                         stable_val_loader,
