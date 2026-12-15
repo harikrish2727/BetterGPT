@@ -7,15 +7,29 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-def load_model(saved_model_path, tokenizer):
-    model = BetterGPTForCausalLM(ModelConfig())
-    ckpt = torch.load(
-        saved_model_path, map_location="cpu", weights_only=True
-    )
-    
-    state_dict = ckpt["model_state"]
+# Keys that may legitimately be absent from a checkpoint: lm_head is tied to
+# the embedding, and the RoPE tables are runtime-only buffers.
+_OPTIONAL_KEYS = {"lm_head.weight"}
 
-    model.load_state_dict(state_dict, strict=False)
+
+def clean_state_dict(state_dict):
+    """Strip the `_orig_mod.` prefix torch.compile adds to parameter names."""
+    return {k.removeprefix("_orig_mod."): v for k, v in state_dict.items()}
+
+
+def load_model(saved_model_path, tokenizer):
+    ckpt = torch.load(saved_model_path, map_location="cpu", weights_only=True)
+    config = ModelConfig(**ckpt["model_config"]) if "model_config" in ckpt else ModelConfig()
+    model = BetterGPTForCausalLM(config)
+
+    state_dict = clean_state_dict(ckpt["model_state"])
+    missing, unexpected = model.load_state_dict(state_dict, strict=False)
+    missing = [k for k in missing if k not in _OPTIONAL_KEYS]
+    if missing or unexpected:
+        raise RuntimeError(
+            f"Checkpoint does not match the model. missing={missing} unexpected={unexpected}"
+        )
+    model.tie_weights()
 
     logger.info("Pretrained weights loaded successfully!")
 
